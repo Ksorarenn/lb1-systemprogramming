@@ -1,21 +1,18 @@
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class Solution {
+    private List<ProcessInfo> launchedProcesses = new ArrayList<>();
 
     // Показать все процессы
     public void showAllProcesses() {
         try {
             System.out.println("\nСписок всех процессов:");
-            Process process = Runtime.getRuntime().exec("tasklist");
-
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream(), "CP866"));
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-                System.out.println(line);
+            for (ProcessInfo info : launchedProcesses) {
+                System.out.println("PID: " + info.pid + ", Имя: " + info.name);
             }
 
         } catch (Exception e) {
@@ -71,6 +68,8 @@ public class Solution {
 
                 if (result == 0) {
                     System.out.println("Процессы '" + processName + "' успешно завершены!");
+                    // Удаляем завершенные процессы из списка отслеживаемых
+                    removeKilledProcesses(processName);
                 } else {
                     System.out.println("Не удалось завершить процессы");
                 }
@@ -94,13 +93,67 @@ public class Solution {
         }
 
         try {
-            //запускаем процесс без получения PID
-            Runtime.getRuntime().exec(command);
-            System.out.println("Процесс '" + command + "' запущен");
+            Process process = Runtime.getRuntime().exec(command);
+            long pid = getProcessId(process);
+            String processName = getProcessNameFromCommand(command);
+
+            if (pid != -1) {
+                ProcessInfo info = new ProcessInfo(pid, processName);
+                launchedProcesses.add(info);
+                System.out.println("Процесс '" + processName + "' запущен с PID: " + pid);
+            } else {
+                System.out.println("Процесс запущен, но не удалось получить PID");
+            }
 
         } catch (Exception e) {
             System.out.println("Ошибка запуска: " + e.getMessage());
         }
     }
+
+    // Удалить завершенные процессы из списка
+    private void removeKilledProcesses(String processName) {
+        launchedProcesses.removeIf(info -> info.name.equalsIgnoreCase(processName));
+    }
+
+    // Получить PID процесса
+    private long getProcessId(Process process) {
+        try {
+            // Для Java 9+
+            return process.pid();
+        } catch (Exception e) {
+            // Для старых версий Java
+            try {
+                String processStr = process.toString();
+                if (processStr.contains("pid=")) {
+                    String pidStr = processStr.substring(processStr.indexOf("pid=") + 4);
+                    pidStr = pidStr.substring(0, pidStr.indexOf(","));
+                    return Long.parseLong(pidStr.trim());
+                }
+            } catch (Exception ex) {
+                return -1;
+            }
+        }
+        return -1;
+    }
+
+    // Получить имя процесса из команды
+    private String getProcessNameFromCommand(String command) {
+        if (command.contains(".exe")) {
+            return command;
+        } else {
+            // Если в команде нет .exe, добавляем его
+            return command + ".exe";
+        }
+    }
+
+    // Класс для хранения информации о процессе
+    private static class ProcessInfo {
+        long pid;
+        String name;
+
+        ProcessInfo(long pid, String name) {
+            this.pid = pid;
+            this.name = name;
+        }
+    }
 }
-//pid заносят в список и отдельно выводят на экран
