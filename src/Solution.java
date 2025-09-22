@@ -36,7 +36,7 @@ public class Solution {
             Process searchProcess = Runtime.getRuntime().exec("tasklist /fi \"imagename eq " + processName + "\"");
 
             BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(searchProcess.getInputStream(), "CP866"));
+                    new InputStreamReader(searchProcess.getInputStream()));
 
             String line;
             boolean found = false;
@@ -94,7 +94,7 @@ public class Solution {
 
         try {
             Process process = Runtime.getRuntime().exec(command);
-            long pid = getProcessId(process);
+            long pid = process.pid();
             String processName = getProcessNameFromCommand(command);
 
             if (pid != -1) {
@@ -115,33 +115,11 @@ public class Solution {
         launchedProcesses.removeIf(info -> info.name.equalsIgnoreCase(processName));
     }
 
-    // Получить PID процесса
-    private long getProcessId(Process process) {
-        try {
-            // Для Java 9+
-            return process.pid();
-        } catch (Exception e) {
-            // Для старых версий Java
-            try {
-                String processStr = process.toString();
-                if (processStr.contains("pid=")) {
-                    String pidStr = processStr.substring(processStr.indexOf("pid=") + 4);
-                    pidStr = pidStr.substring(0, pidStr.indexOf(","));
-                    return Long.parseLong(pidStr.trim());
-                }
-            } catch (Exception ex) {
-                return -1;
-            }
-        }
-        return -1;
-    }
-
     // Получить имя процесса из команды
     private String getProcessNameFromCommand(String command) {
         if (command.contains(".exe")) {
             return command;
         } else {
-            // Если в команде нет .exe, добавляем его
             return command + ".exe";
         }
     }

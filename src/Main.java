@@ -9,7 +9,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         Solution solution = new Solution();
 
-        System.out.println("=== Простой менеджер процессов ===");
+        System.out.println("=== Менеджер процессов ===");
 
         while (true) {
             System.out.println("\nВыберите действие:");
